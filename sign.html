@@ -4,13 +4,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>changPDF</title>
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="stylesheet" href="header.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf1f7;color:#192740;font:15px/1.55 system-ui,sans-serif;word-break:keep-all}
-button,input,select{font:inherit;color:inherit}button,a,select,input[type=text]{padding:9px 13px;border:1px solid #d9dfea;border-radius:10px;background:white;font-weight:600;cursor:pointer;text-decoration:none;color:inherit}
-button:hover:not(:disabled),a:hover{background:#edf1ff;color:#354aca;border-color:#879afa}button:disabled{opacity:.42;cursor:default}
+button,input,select{font:inherit;color:inherit}button,select,input[type=text]{padding:9px 13px;border:1px solid #d9dfea;border-radius:10px;background:white;font-weight:600;cursor:pointer;text-decoration:none;color:inherit}
+button:hover:not(:disabled){background:#edf1ff;color:#354aca;border-color:#879afa}button:disabled{opacity:.42;cursor:default}
 .primary{background:#414bd8;color:white;border-color:transparent}
-header,nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-header{background:white;padding:14px 3vw;border-bottom:1px solid #dfe4ef}header strong{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45vw}
+nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header strong{flex:1;min-width:0;border-left:1px solid #d9dfea;padding-left:clamp(8px,2vw,16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 main{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:20px;padding:20px;max-width:1600px;margin:auto}
 aside,dialog,#start{background:white;padding:20px;border:1px solid #dce3ef;border-radius:18px}
 aside{align-self:start}aside button{font-size:14px;flex:1}h2{font-size:17px;margin:0 0 12px}
@@ -29,11 +30,22 @@ dialog{width:min(94vw,540px);color:inherit}dialog::backdrop{background:#14204266
 #pad{width:100%;display:block;touch-action:none;border:1px dashed #a4aec3;border-radius:10px;margin:16px 0;background:#fafbfe}
 input{max-width:100%}input[type=text]{width:100%;cursor:text}label{display:block;margin:12px 0}
 #note{margin:8px;text-align:center;font-size:14px}#error{color:#b42318}
-@media(max-width:760px){main{display:block;padding:10px}aside{margin-top:10px;padding:14px}#view{max-height:55dvh}header strong{order:4;max-width:90vw}header{font-size:13px}nav{font-size:13px}#start{padding:6vh 10px}}
+@media(max-width:760px){main{display:block;padding:10px}aside{margin-top:10px;padding:14px}#view{max-height:55dvh}header,nav{font-size:13px}#start{padding:6vh 10px}}
+@media(max-width:560px){
+  html{scroll-padding-top:118px}
+  .site-header{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  header .row{grid-column:1/-1}
+  header button{flex:auto}
+}
 </style>
-<header><a href="index.html">← 처음으로</a><strong id="name">PDF 서명</strong>
-<button id="open">PDF 열기</button><input hidden id="file" type="file" accept=".pdf,application/pdf">
-<button class="primary" id="save" disabled>서명본 다운로드</button></header>
+<header class="site-header">
+  <a class="brand" href="index.html" aria-label="ChangePDF 처음으로"><img src="brand.svg" alt="" width="32" height="32">Change<span>PDF</span></a>
+  <strong id="name">PDF 서명</strong>
+  <div class="row">
+    <button id="open">PDF 열기</button><input hidden id="file" type="file" accept=".pdf,application/pdf">
+    <button class="primary" id="save" disabled>서명본 다운로드</button>
+  </div>
+</header>
 <main>
 <section>
 <nav hidden id="tools" style="display:none">
