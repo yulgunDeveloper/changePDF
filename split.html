@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>ChangePDF - 분할</title>
+  <title>ChangePDF - PDF 분할</title>
   <style>
     :root{
       --bg:#fff; --text:#0f172a; --muted:#64748b; --line:#e5e7eb;
@@ -93,16 +93,17 @@
       display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
       padding-top:14px;border-top:1px solid var(--line);
     }
-  </style>
+  body{background:#f6f8fc} #clearJobBtn{margin-left:auto;color:#b42318;background:white;border:1px solid #efd4ce}
+    button:disabled{opacity:.45;cursor:default} .group,.toolbar,.row{flex-wrap:wrap} .dz{cursor:pointer}
+    </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
-        <h1>PDF 분할(선택 → ZIP)</h1>
+        <h1>PDF 분할</h1>
         <p class="sub">
-          페이지를 체크해 선택한 뒤 “ZIP 다운로드”를 누르면,
-          선택한 페이지가 각각 1페이지 PDF로 생성되어 ZIP으로 내려받습니다.
+          선택한 페이지를 하나의 PDF로 받거나, 한 장씩 나눠 ZIP으로 받으세요.
         </p>
       </div>
       <div class="row">
@@ -120,22 +121,23 @@
 
       <div id="dropzone" class="dz" tabindex="0" role="button" aria-label="PDF 파일 추가 드롭존">
         <p class="dzTitle">여기에 PDF 파일을 끌어다 놓으면 작업에 추가됩니다</p>
-        <p class="dzDesc">분할 대상은 기본적으로 작업의 첫 번째 PDF입니다. (필요 시 대상 선택 UI 추가 가능)</p>
+        <p class="dzDesc">여러 파일을 추가하면 아래 목록에서 분할할 문서를 고를 수 있습니다.</p>
       </div>
 
-      <div class="toolbar">
+      <select id="target" aria-label="분할할 PDF" hidden style="width:100%;padding:12px;border-radius:10px;margin:12px 0"></select><div class="toolbar">
         <div class="group">
           <button class="mini" id="selectAll">전체 선택</button>
           <button class="mini" id="selectNone">전체 해제</button>
         </div>
 
         <div class="group">
-          <button class="btn primary" id="doneBtn" disabled>ZIP 다운로드</button>
+          <button class="btn ghost" id="extract" disabled>한 PDF로 추출</button>
+          <button class="btn primary" id="doneBtn" disabled>페이지별 ZIP 다운로드</button>
         </div>
       </div>
 
       <div id="meta" class="meta"></div>
-      <div id="status" class="meta"></div>
+      <div role="status" id="status" class="meta"></div>
 
       <div id="pages" class="pages"></div>
 
@@ -147,9 +149,8 @@
 
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script src="https://unpkg.com/pdfjs-dist@3.11.174/legacy/build/pdf.min.js"></script>
-
-  <script>
+  <script type="module">
+    import * as pdfjsLib from "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
     // ===== IndexedDB helper =====
     const DB_NAME = "changePDF";
     const DB_VERSION = 1;
@@ -200,8 +201,12 @@
       const job = await ensureJob(jobId);
       const files = Array.from(fileList || []);
       for (const f of files){
-        if ((f.type && f.type !== "application/pdf") && !f.name.toLowerCase().endsWith(".pdf")) continue;
+        if ((f.type && f.type !== "application/pdf") && !f.name.toLowerCase().endsWith(".pdf")) throw Error("PDF 파일을 선택하세요.");
         const bytes = await f.arrayBuffer();
+        try {
+          const test = await pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0))}).promise;
+          await test.destroy();
+        } catch { throw Error(f.name+" 파일이 손상되었거나 암호로 보호되어 있습니다."); }
         job.files.push({
           id: "f_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,7),
           name: f.name,
@@ -225,7 +230,7 @@
 
     // ===== PDF.js worker (legacy) =====
     pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://unpkg.com/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js";
+      "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 
     // ===== UI helpers =====
     const $ = (s) => document.querySelector(s);
@@ -243,8 +248,9 @@
       return u.searchParams.get(name);
     }
 
-    const jobId = qs("jobId");
-    if (!jobId) location.href = "index.html";
+    const jobId = qs("jobId") || crypto.randomUUID();
+    if (!qs("jobId")) history.replaceState(null,"","?jobId="+jobId);
+
 
     // ===== State =====
     let job = null;
@@ -252,7 +258,7 @@
     let pdfDoc = null;            // pdf.js doc
     let pageCount = 0;
     let selected = new Set();     // 선택(다운로드 대상) 페이지(1-based)
-    const canvasByPage = new Map();
+    const canvasByPage = new Map(); let version=0;
 
     function baseNameFromFile(name){
       return (name || "pdf")
@@ -271,16 +277,20 @@
     }
 
     function updateHeaderInfo(){
+      $("#selectAll").disabled = !pageCount;
+      $("#selectNone").disabled = !selected.size;
+      $("#clearJobBtn").disabled = $("#reloadBtn").disabled = !job?.files?.length;
+      $("#extract").disabled = !selected.size;
       if (!targetFile || !pdfDoc){
-        setMeta(`jobId=${jobId} | 파일을 추가하세요.`);
+        setMeta("");
         setSummary("");
         $("#doneBtn").disabled = true;
         return;
       }
 
       const sel = selected.size;
-      setMeta(`jobId=${jobId} | 대상: ${targetFile.name} | 총 ${pageCount}p | 선택 ${sel}p`);
-      setSummary(sel === 0 ? "다운로드할 페이지를 선택하세요." : `선택 ${sel}페이지 → PDF ${sel}개 → ZIP 1개`);
+      setMeta(`${targetFile.name} | 총 ${pageCount}p | 선택 ${sel}p`);
+      setSummary(sel === 0 ? "다운로드할 페이지를 선택하세요." : `선택한 ${sel}페이지를 한 파일 또는 개별 파일로 저장합니다.`);
       $("#doneBtn").disabled = (sel === 0);
     }
 
@@ -342,7 +352,7 @@
         card.appendChild(canvasWrap);
 
         card.addEventListener("click", (e) => {
-          if (e.target === cb) return;
+          if (e.target.closest("label") || e.target === cb) return;
           cb.checked = !cb.checked;
           toggleSelect(p1, cb.checked);
         });
@@ -353,13 +363,14 @@
         canvasByPage.set(p1, canvas);
       }
 
+      const current=version;
       (async () => {
         setStatus(`미리보기 생성 중... (0/${pageCount})`);
         let i = 0;
         for (let p1=1; p1<=pageCount; p1++){
           const canvas = canvasByPage.get(p1);
           if (!canvas) continue;
-          await renderThumb(p1, canvas, 0.35);
+          await renderThumb(p1, canvas, 0.35); if(current!==version)return;
           i++;
           if (i % 12 === 0) setStatus(`미리보기 생성 중... (${i}/${pageCount})`);
         }
@@ -369,7 +380,7 @@
     }
 
     async function loadAndInit(){
-      setStatus("작업 로딩 중...");
+      version++; canvasByPage.clear(); setStatus("작업 로딩 중...");
       pagesEl.innerHTML = "";
       selected.clear();
       targetFile = null;
@@ -384,7 +395,12 @@
         return;
       }
 
-      targetFile = job.files[0];
+      const picker = $("#target");
+      const prev = picker.value;
+      picker.replaceChildren(...job.files.map((f,i)=>new Option((i+1)+". "+f.name,f.id)));
+      picker.hidden = job.files.length < 2;
+      if(job.files.some(f=>f.id===prev)) picker.value=prev;
+      targetFile = job.files[picker.selectedIndex];
 
       // detached 방지: pdf.js에는 복사본 전달
       const safeBytes = targetFile.bytes.slice(0);
@@ -395,7 +411,14 @@
       renderPages();
     }
 
-    async function downloadZipSelected(){
+    $("#target").onchange = () => loadAndInit().catch(e=>setStatus(e.message));
+    $("#extract").onclick = async () => {
+      $("#extract").disabled=true;
+      try { await downloadZipSelected(true); }
+      catch(e){ setStatus(e.message); }
+      finally { updateHeaderInfo(); }
+    };
+    async function downloadZipSelected(single=false){
       if (!targetFile || !pdfDoc) { setStatus("대상 파일이 없습니다."); return; }
 
       const exportPages = Array.from(selected).sort((a,b) => a - b);
@@ -409,6 +432,17 @@
       // detached 방지
       const srcPdf = await PDFLib.PDFDocument.load(targetFile.bytes.slice(0));
 
+      if(single){
+        const out=await PDFLib.PDFDocument.create();
+        for(const page of await out.copyPages(srcPdf,exportPages.map(n=>n-1))) out.addPage(page);
+        const a=document.createElement("a");
+        a.href=URL.createObjectURL(new Blob([await out.save()],{type:"application/pdf"}));
+        a.download=base+"_추출.pdf";
+        a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+        setStatus("PDF 추출 완료");
+        return;
+      }
       setStatus("개별 PDF 생성 중...");
       const zip = new JSZip();
 
@@ -482,7 +516,7 @@
       try{
         const files = $("#addFilesInput").files;
         if (!files || files.length === 0) return;
-        setStatus("파일 추가 저장 중(IndexedDB)...");
+        setStatus("PDF 확인 중…");
         await addFilesToJob(jobId, files);
         $("#addFilesInput").value = "";
         await loadAndInit();
@@ -503,7 +537,7 @@
       try{
         const files = e.dataTransfer.files;
         if (!files || files.length === 0) return;
-        setStatus("파일 추가 저장 중(IndexedDB)...");
+        setStatus("PDF 확인 중…");
         await addFilesToJob(jobId, files);
         await loadAndInit();
         setStatus("파일을 추가했습니다. (대상은 첫 번째 파일)");
@@ -517,14 +551,17 @@
 
     $("#clearJobBtn").addEventListener("click", async () => {
       try{
-        await clearJob(jobId);
+        if (!confirm("이 작업의 파일을 모두 비울까요?")) return;
+      await clearJob(jobId);
+      job = null;
+        $("#target").hidden = true; version++;
         setStatus("이 작업을 비웠습니다. 파일을 다시 추가하세요.");
         pagesEl.innerHTML = "";
         selected.clear();
         targetFile = null;
         pdfDoc = null;
         pageCount = 0;
-        setMeta(`jobId=${jobId} | 비어있음`);
+        setMeta("");
         setSummary("");
         updateHeaderInfo();
       } catch(e){
@@ -534,6 +571,7 @@
     });
 
     // init
+    updateHeaderInfo();
     loadAndInit().catch(e => {
       console.error(e);
       setStatus("오류: " + (e.message || e));

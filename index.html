@@ -1,125 +1,27 @@
 <!doctype html>
 <html lang="ko">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>ChangePDF - 시작</title>
-  <style>
-    :root{
-      --bg:#fff; --text:#0f172a; --muted:#64748b; --line:#e5e7eb;
-      --primary:#2563eb; --primaryHover:#1d4ed8;
-      --card:#fff; --shadow:0 16px 32px rgba(15,23,42,.08);
-    }
-    *{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text)}
-    .wrap{max-width:980px;margin:0 auto;padding:28px 16px 80px}
-    header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-    h1{margin:0;font-size:22px;letter-spacing:-.2px}
-    .sub{margin:6px 0 0;color:var(--muted);line-height:1.5}
-
-    .card{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px}
-
-    .toolRow{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0;}
-
-    .toolCard{
-      width:min(420px, 100%);
-      border:1px solid var(--line);
-      border-radius:18px;
-      padding:18px;
-      padding-bottom:66px;           /* 버튼 공간 확보 */
-      background:#fff;
-      cursor:pointer;
-      transition:.15s ease;
-      display:flex;
-      flex-direction:column;
-      gap:10px;
-      position:relative;            /* 버튼 absolute 기준 */
-      min-height: 170px;            /* 내용이 적어도 균형 유지 */
-    }
-    .toolCard:hover{transform:translateY(-1px);border-color:#cbd5e1}
-
-    .toolTitle{margin:0;font-size:18px;font-weight:950}
-    .toolDesc{margin:0;color:var(--muted);font-size:13px;line-height:1.45;max-width: 34ch}
-
-    .cta{
-      position:absolute;
-      right:16px;
-      bottom:16px;
-      border:none;
-      cursor:pointer;
-      border-radius:14px;
-      padding:12px 14px;
-      font-weight:900;
-      background:var(--primary);
-      color:#fff;
-      transition:.15s ease;
-      white-space:nowrap;
-    }
-    .cta:hover{background:var(--primaryHover)}
-
-    .hint{
-      margin-top:12px;
-      color:var(--muted);
-      font-size:13px;
-      line-height:1.5;
-      text-align:center;
-      white-space:pre-wrap;
-    }
-
-    /* 작은 화면에서 버튼이 너무 꽉 차면 살짝 작게 */
-    @media (max-width: 420px){
-      .toolCard{ padding-bottom:62px; }
-      .cta{ padding:11px 12px; right:14px; bottom:14px; }
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>PDF 병합 / 분할</h1>
-        <p class="sub">작업을 선택한 뒤, 다음 화면에서 파일을 추가하고 미리보기를 보면서 편집하세요.</p>
-      </div>
-    </header>
-
-    <section class="card">
-      <div class="toolRow">
-        <div id="goMerge" class="toolCard" role="button" tabindex="0" aria-label="PDF 병합으로 이동">
-          <p class="toolTitle">PDF 병합</p>
-          <p class="toolDesc">파일을 여러 개 추가하고 순서를 조정한 뒤 하나의 PDF로 다운로드합니다.</p>
-          <button class="cta" type="button">병합 시작</button>
-        </div>
-
-        <div id="goSplit" class="toolCard" role="button" tabindex="0" aria-label="PDF 분할로 이동">
-          <p class="toolTitle">PDF 분할</p>
-          <p class="toolDesc">페이지를 선택/삭제하며 정리한 뒤, PDF 또는 ZIP으로 다운로드합니다.</p>
-          <button class="cta" type="button">분할 시작</button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <script>
-    function newJobId(){
-      return "job_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9);
-    }
-    function go(page){
-      const jobId = newJobId();
-      location.href = `${page}?jobId=${encodeURIComponent(jobId)}`;
-    }
-
-    const goMerge = document.getElementById("goMerge");
-    const goSplit = document.getElementById("goSplit");
-
-    goMerge.addEventListener("click", () => go("merge.html"));
-    goSplit.addEventListener("click", () => go("split.html"));
-
-    goMerge.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") go("merge.html"); });
-    goSplit.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") go("split.html"); });
-
-    // 카드 내부 버튼 클릭 시 카드 클릭과 동일 동작
-    goMerge.querySelector(".cta").addEventListener("click", (e) => { e.stopPropagation(); go("merge.html"); });
-    goSplit.querySelector(".cta").addEventListener("click", (e) => { e.stopPropagation(); go("split.html"); });
-  </script>
-</body>
-</html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChangePDF - PDF 병합, 분할, 서명</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8fc;color:#18223c;font:16px/1.65 system-ui,sans-serif;word-break:keep-all}
+header{padding:20px 6vw;background:white;border-bottom:1px solid #e3e9f4;font-size:21px;font-weight:800;letter-spacing:-1px;display:flex;align-items:center}
+header span{color:#355bdc}svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header svg{color:#355bdc;margin-right:8px}main{width:min(1080px,92%);margin:9vh auto;text-align:center}
+h1{font-size:clamp(29px,4vw,44px);letter-spacing:-.05em;margin:0}p{color:#5a6780;margin:6px 0 24px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:42px auto 28px}
+a{--accent:#235ad6;--bg:#ebf2ff;border:1px solid #dfe6f1;border-radius:20px;background:white;color:inherit;text-decoration:none;text-align:left;padding:30px;display:flex;flex-direction:column;transition:.18s}
+a:nth-child(2){--accent:#ae500d;--bg:#fff2e6}a:last-child{--accent:#6940c9;--bg:#f1ebff}
+a:hover,a:focus-visible{border-color:var(--accent);box-shadow:0 12px 25px #17398310;transform:translateY(-3px)}
+a svg{width:58px;height:58px;padding:13px;color:var(--accent);background:var(--bg);border-radius:16px}
+h2{margin:18px 0 0;font-size:22px}b{color:var(--accent);margin-top:auto}small{color:#52617b}
+@media(max-width:760px){main{margin:5vh auto}nav{grid-template-columns:1fr;margin:24px auto;gap:12px}a{padding:18px;display:grid;grid-template-columns:auto 1fr;column-gap:16px}a svg{grid-row:1/4}h2{margin:0;font-size:19px}a p{margin:4px 0;font-size:14px}b{font-size:14px}}
+</style>
+<header><svg viewBox="0 0 24 24"><path d="M5 3h10l5 5v13H5zM14 3v6h6M9 13h7m-7 4h4"/></svg>Change<span>PDF</span></header>
+<main><h1>PDF 작업을 더 간편하게</h1><p>원하는 도구를 선택하고 브라우저에서 바로 시작하세요.</p>
+<nav>
+<a href="merge.html"><svg viewBox="0 0 24 24"><path d="M8 8h12v13H8zM4 16V3h11M11 14h6m-3-3v6"/></svg><h2>PDF 병합</h2><p>여러 문서의 페이지를 원하는 순서로 정리해 한 파일로 합쳐요.</p><b>병합 시작 →</b></a>
+<a href="split.html"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4"/></svg><h2>PDF 분할</h2><p>필요한 페이지만 추출하거나 한 장씩 나눠 ZIP으로 받아요.</p><b>분할 시작 →</b></a>
+<a href="sign.html"><svg viewBox="0 0 24 24"><path d="m5 13 11-11 4 4L9 17l-6 2zM14 4l4 4M3 22h18"/></svg><h2>PDF 서명</h2><p>직접 그린 서명이나 도장 사진을 넣고 다음 문서에도 다시 써요.</p><b>서명 시작 →</b></a>
+</nav>
+<small>파일은 브라우저에서 처리됩니다. 공용 기기에서는 병합·분할 후 ‘이 작업 비우기’를 눌러 주세요.</small></main></html>
